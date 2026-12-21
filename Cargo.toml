@@ -1,0 +1,17 @@
+[package]
+name = "briefing-tasks"
+version = "0.1.0"
+edition = "2024"
+description = "Run Claude Code workers in tmux and show a todo list as a live board"
+
+[dependencies]
+chrono = "0.4"
+libc = "0.2"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+strip = true
+lto = true
