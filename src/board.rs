@@ -103,16 +103,14 @@ pub struct View<'a> {
     pub ask: Option<(&'a str, &'a str)>,
 }
 
+const TITLE: &str = " AGENTBOARD ";
+
 /// Screen line of the "? help" label.
 pub const HELP_LINE: usize = 2;
 
 pub fn render(ctx: &Ctx, live: &Obj, cache: &Cache, rows: &[Row], view: &View) -> Screen {
     let mut screen = Screen::default();
     let width = view.width.max(100);
-    let title = match &ctx.prefix {
-        Some(p) => format!(" {p} TASKS "),
-        None => " TASKS ".into(),
-    };
     let counts: Vec<String> = Status::ALL
         .iter()
         .map(|s| (s, rows.iter().filter(|r| r.status == *s).count()))
@@ -125,7 +123,7 @@ pub fn render(ctx: &Ctx, live: &Obj, cache: &Cache, rows: &[Row], view: &View) -
     };
     let checked = format!(" checked: PRs {}  tickets {}   ", clock(cache.prs_at), clock(cache.tickets_at));
     let mut head = vec![
-        paint("1;97;100", &title) + &Local::now().format("  %a %d %b %H:%M    ").to_string() + &counts.join("   "),
+        paint("1;97;100", TITLE) + &Local::now().format("  %a %d %b %H:%M    ").to_string() + &counts.join("   "),
         paint("0;90", &checked) + &keys,
     ];
     for row in rows.iter().filter(|r| r.status == Status::NeedsYou) {
@@ -313,7 +311,7 @@ const HELP: [(&str, &[(&str, &str)]); 4] = [
 ];
 
 pub fn render_help() -> String {
-    let mut out = vec![paint("1;97;100", " TASKS ") + "  help", String::new()];
+    let mut out = vec![paint("1;97;100", TITLE) + "  help", String::new()];
     for (title, keys) in HELP {
         out.push(paint("1", &format!(" {title}")));
         out.extend(keys.iter().map(|(key, what)| format!("   {}{what}", paint("1;36", &pad(key, 18)))));

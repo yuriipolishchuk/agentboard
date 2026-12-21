@@ -60,7 +60,7 @@ pub fn board(args: &[String]) -> Res<()> {
 pub fn park(args: &[String]) -> Res<()> {
     let ctx = Ctx::load()?;
     let mut runs = load_runs(&ctx.runs)?;
-    let usage = "usage: briefing-tasks park T<n> WHO (with a worker)";
+    let usage = "usage: agentboard park T<n> WHO (with a worker)";
     let (id, who) = args.split_first().filter(|(_, who)| !who.is_empty()).ok_or(usage)?;
     let run = runs.get_mut(id).ok_or(usage)?;
     let cache = Cache::load(&ctx.prs)?;
@@ -79,7 +79,7 @@ pub fn close(args: &[String]) -> Res<()> {
     let ctx = Ctx::load()?;
     let mut runs = load_runs(&ctx.runs)?;
     let id = args.first().map(String::as_str).unwrap_or_default();
-    let run = runs.get(id).ok_or("usage: briefing-tasks close T<n> (with a worker)")?;
+    let run = runs.get(id).ok_or("usage: agentboard close T<n> (with a worker)")?;
     let ticket = text(run, "ticket").to_string();
     if !is_done(text(run, "ticket_status")) {
         return Err(format!("{ticket} is not done; close its window by hand if you mean it"));
@@ -100,7 +100,7 @@ fn tab_label(words: &str) -> Res<String> {
 }
 
 pub fn label(args: &[String]) -> Res<()> {
-    let [id, words] = args else { return Err("usage: briefing-tasks label T<n> \"1-3 words\"".into()) };
+    let [id, words] = args else { return Err("usage: agentboard label T<n> \"1-3 words\"".into()) };
     let ctx = Ctx::load()?;
     let runs = load_runs(&ctx.runs)?;
     let run = runs.get(id).ok_or(format!("{id} has no worker"))?;
@@ -141,7 +141,7 @@ fn worker_dir(given: Option<String>) -> Res<PathBuf> {
 }
 
 pub fn start(args: &[String]) -> Res<()> {
-    let usage = "usage: briefing-tasks start T<n> ABC-<n> --label \"1-3 words\" [--note TEXT] [--repo DIR] [--dry-run]";
+    let usage = "usage: agentboard start T<n> ABC-<n> --label \"1-3 words\" [--note TEXT] [--repo DIR] [--dry-run]";
     let mut args = args.to_vec();
     let note = take_option(&mut args, "--note")?.unwrap_or_default();
     let label = tab_label(&take_option(&mut args, "--label")?.ok_or(usage)?)?;
@@ -314,7 +314,7 @@ pub fn scan(quiet: bool, auto: bool) -> Res<()> {
             }
         } else if let Some((id, ticket)) = matches.first() {
             if !auto || !p.by_branch {
-                lines.push(format!("ADOPT? {id} {ticket} <- {head}: briefing-tasks adopt {id} {ticket} {}", p.pane));
+                lines.push(format!("ADOPT? {id} {ticket} <- {head}: agentboard adopt {id} {ticket} {}", p.pane));
             } else if in_view(&p.pane) {
                 lines.push(format!("ADOPT LATER {id} {ticket} <- {head}: on screen now, next run"));
             } else {
@@ -349,7 +349,7 @@ fn adopted_name(base: &str, ticket: &str) -> String {
 }
 
 pub fn adopt(args: &[String]) -> Res<()> {
-    let usage = "usage: briefing-tasks adopt T<n> ABC-<n> PANE (name:15.0 or %12)";
+    let usage = "usage: agentboard adopt T<n> ABC-<n> PANE (name:15.0 or %12)";
     let mut ctx = Ctx::load()?;
     let [id, ticket, target] = args else { return Err(usage.into()) };
     if !is_item_id(id) || !ctx.is_ticket(ticket) {

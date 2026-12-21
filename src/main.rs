@@ -14,16 +14,16 @@ use state::Res;
 const USAGE: &str = "\
 Run Claude Code workers in tmux and show the briefing todo list as a board.
 
-  briefing-tasks watch [seconds]          live board; press ? for the keys
-  briefing-tasks board [--md]             print the board; --md refuses data older than 5 minutes
-  briefing-tasks tickets                  the tickets whose status `status` needs
-  briefing-tasks status [ABC-1=<ticket status> ...]
-  briefing-tasks start T<n> ABC-<n> --label \"1-3 words\" [--note TEXT] [--repo DIR] [--dry-run]
-  briefing-tasks label T<n> \"1-3 words\"   rename the worker's tab
-  briefing-tasks park T<n> WHO            the worker only waits for WHO's review
-  briefing-tasks scan                     Claude panes elsewhere that work on an open item's ticket
-  briefing-tasks adopt T<n> ABC-<n> PANE  move that pane (name:15.0 or %12) in as the item's worker
-  briefing-tasks close T<n>               close a worker whose ticket is done";
+  agentboard watch [seconds]            live board; press ? for the keys
+  agentboard board [--md]               print the board; --md refuses data older than 5 minutes
+  agentboard tickets                    the tickets whose status `status` needs
+  agentboard status [ABC-1=<ticket status> ...]
+  agentboard start T<n> ABC-<n> --label \"1-3 words\" [--note TEXT] [--repo DIR] [--dry-run]
+  agentboard label T<n> \"1-3 words\"     rename the worker's tab
+  agentboard park T<n> WHO              the worker only waits for WHO's review
+  agentboard scan                       Claude panes elsewhere that work on an open item's ticket
+  agentboard adopt T<n> ABC-<n> PANE    move that pane (name:15.0 or %12) in as the item's worker
+  agentboard close T<n>                 close a worker whose ticket is done";
 
 fn run(args: &[String]) -> Res<()> {
     let Some((command, rest)) = args.split_first() else { return Err(USAGE.into()) };

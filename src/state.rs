@@ -176,7 +176,7 @@ mod tests {
 
     #[test]
     fn close_item_changes_only_the_open_item_asked_for() {
-        let dir = std::env::temp_dir().join(format!("briefing-tasks-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("agentboard-{}", uuid::Uuid::new_v4()));
         let path = dir.join("todo.json");
         let todo = json!({"next_id": 4, "items": [
             {"id": "T1", "status": "open"}, {"id": "T2", "status": "open"},

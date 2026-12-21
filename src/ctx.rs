@@ -48,13 +48,13 @@ fn most_common(list: impl IntoIterator<Item = String>) -> Option<String> {
 impl Ctx {
     pub fn load() -> Res<Ctx> {
         let home = PathBuf::from(env("HOME").ok_or("HOME is not set")?);
-        let state = env("BRIEFING_STATE").map_or_else(|| home.join(".local/state/briefing"), PathBuf::from);
+        let state = env("AGENTBOARD_STATE").map_or_else(|| home.join(".local/state/briefing"), PathBuf::from);
         let mut ctx = Ctx {
             todo: state.join("todo.json"),
             runs: state.join("runs.json"),
             prs: state.join("prs.json"),
-            recaps: env("BRIEFING_RECAPS").map_or_else(|| home.join("briefings/recaps"), PathBuf::from),
-            max_workers: env("BRIEFING_MAX_WORKERS").and_then(|v| v.parse().ok()).unwrap_or(6),
+            recaps: env("AGENTBOARD_RECAPS").map_or_else(|| home.join("briefings/recaps"), PathBuf::from),
+            max_workers: env("AGENTBOARD_MAX_WORKERS").and_then(|v| v.parse().ok()).unwrap_or(6),
             user: sh("git", &["config", "user.name"]).stdout.split_whitespace().next().unwrap_or("the user").into(),
             prefix: None,
             ticket_base: None,
@@ -99,7 +99,7 @@ impl Ctx {
             let out = tmux(&["display-message", "-p", "-t", target, "#{session_name}"]);
             Some(out.stdout.trim().to_string()).filter(|s| out.ok && !s.is_empty())
         };
-        env("BRIEFING_TMUX")
+        env("AGENTBOARD_TMUX")
             .or_else(|| most_common(runs.values().filter_map(|r| name(text(r, "window")))))
             .or_else(|| name(&env("TMUX_PANE")?))
             .unwrap_or("tasks".into())
@@ -107,7 +107,7 @@ impl Ctx {
 
     /// The slash command a worker runs: `/abc-task` for `ABC-12` tickets.
     pub fn worker_command(&self, ticket: &str) -> String {
-        env("BRIEFING_COMMAND")
+        env("AGENTBOARD_COMMAND")
             .unwrap_or_else(|| format!("/{}-task", ticket.split('-').next().unwrap_or_default().to_lowercase()))
     }
 

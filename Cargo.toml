@@ -1,5 +1,5 @@
 [package]
-name = "briefing-tasks"
+name = "agentboard"
 version = "0.1.0"
 edition = "2024"
 description = "Run Claude Code workers in tmux and show a todo list as a live board"

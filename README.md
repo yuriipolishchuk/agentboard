@@ -1,4 +1,4 @@
-# briefing-tasks
+# agentboard
 
 Runs Claude Code workers in tmux windows and shows a todo list as a live board. One item, one ticket, one worker.
 
@@ -6,7 +6,7 @@ Runs Claude Code workers in tmux windows and shows a todo list as a live board. 
 
 ```
 cargo install --path .
-briefing-tasks watch
+agentboard watch
 ```
 
 Needs `tmux`, `claude` and a logged-in `gh`. `direnv` is used when it is installed.
@@ -45,7 +45,7 @@ Settings come from the todo list and git:
 | your name in messages to workers | `git config user.name` |
 | worker directory | `--repo`, else the current git repo |
 
-Optional overrides: `BRIEFING_STATE`, `BRIEFING_RECAPS`, `BRIEFING_TMUX`, `BRIEFING_COMMAND`, `BRIEFING_MAX_WORKERS`.
+Optional overrides: `AGENTBOARD_STATE`, `AGENTBOARD_RECAPS`, `AGENTBOARD_TMUX`, `AGENTBOARD_COMMAND`, `AGENTBOARD_MAX_WORKERS`.
 
 ## State
 
