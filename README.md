@@ -64,3 +64,7 @@ tool owns.
 - `status`: `open`, `done` or `dropped`
 - `close_when`: `my-review`, `pr-merged`, `ticket-done`, or any other word for a rule you check yourself
 - `blocked_on`, `blocked_until` (optional): who or which date the item waits for
+
+## License
+
+[MIT](LICENSE)
