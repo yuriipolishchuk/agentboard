@@ -148,18 +148,15 @@ pub fn start(args: &[String]) -> Res<()> {
     let repo = take_option(&mut args, "--repo")?;
     let dry = args.iter().any(|a| a == "--dry-run");
     args.retain(|a| a != "--dry-run");
-    let mut ctx = Ctx::load()?;
+    let ctx = Ctx::load()?;
     let [id, ticket] = &args[..] else { return Err(usage.into()) };
     if !is_item_id(id) || !ctx.is_ticket(ticket) {
         return Err(usage.into());
     }
-    if ctx.prefix.is_none() {
-        ctx.prefix = ticket.split_once('-').map(|t| t.0.into());
-    }
-    let session = ctx.session();
     open_item(&ctx, id)?;
     let repo = worker_dir(repo)?;
     let (mut runs, live) = (load_runs(&ctx.runs)?, sessions()?);
+    let session = ctx.session(&runs);
     for (other, run) in &runs {
         if is_live(run, &live) && (other == id || text(run, "ticket") == ticket) {
             let (busy, window) = (text(run, "ticket"), text(run, "window"));
@@ -290,11 +287,10 @@ pub fn scan(quiet: bool, auto: bool) -> Res<()> {
     let ctx = Ctx::load()?;
     let runs = load_runs(&ctx.runs)?;
     let items: Vec<Value> = load_items(&ctx.todo)?.into_iter().filter(is_open).collect();
-    let session = format!("{}:", ctx.session());
     let mut lines: Vec<String> = vec![];
     for p in claude_panes(&ctx)? {
         let tracked = runs.values().any(|r| text(r, "session_id") == p.session_id);
-        if p.place.starts_with(&session) || tracked || p.tickets.is_empty() {
+        if tracked || p.tickets.is_empty() {
             continue;
         }
         let mut matches: Vec<(String, &String)> = vec![];
@@ -333,7 +329,7 @@ pub fn scan(quiet: bool, auto: bool) -> Res<()> {
         }
     }
     if lines.is_empty() && !quiet {
-        lines.push(format!("no Claude panes outside {} work on a ticket", ctx.session()));
+        lines.push("no untracked Claude panes work on a ticket".into());
     }
     lines.iter().for_each(|l| println!("{l}"));
     Ok(())
@@ -372,11 +368,10 @@ pub fn adopt(args: &[String]) -> Res<()> {
         .into_iter()
         .find(|p| p.pane == pane)
         .ok_or(format!("{target} is not a Claude session (or it is this one)"))?;
-    let session = ctx.session();
-    let in_place = p.place.starts_with(&format!("{session}:"));
-    if in_place && runs.values().any(|r| text(r, "session_id") == p.session_id) {
-        return Err(format!("{target} is a {session} worker already"));
+    if runs.values().any(|r| text(r, "session_id") == p.session_id) {
+        return Err(format!("{target} is a worker already"));
     }
+    let session = ctx.session(&runs);
     if !p.tickets.is_empty() && !p.tickets.contains(ticket) {
         println!("note: the pane points at {}, not {ticket}; adopting as asked", p.tickets.join(" "));
     }
@@ -384,20 +379,22 @@ pub fn adopt(args: &[String]) -> Res<()> {
     let name = adopted_name(if p.alone { &p.window_name } else { &p.name }, ticket);
     let to = format!("={session}:");
     let mut window = p.window.clone();
-    if !in_place {
-        let out = if p.alone {
-            tmux(&["move-window", "-d", "-s", &p.window, "-t", &to])
-        } else {
-            tmux(&["break-pane", "-d", "-s", &pane, "-t", &to, "-n", &name, "-P", "-F", "#{window_id}"])
-        };
-        if !out.ok {
-            return Err(format!("tmux could not move {target}: {}", out.stderr));
+    let moved = if !p.alone {
+        tmux(&["break-pane", "-d", "-s", &pane, "-t", &to, "-n", &name, "-P", "-F", "#{window_id}"])
+    } else {
+        if !p.place.starts_with(&format!("{session}:")) {
+            let out = tmux(&["move-window", "-d", "-s", &window, "-t", &to]);
+            if !out.ok {
+                return Err(format!("tmux could not move {target}: {}", out.stderr));
+            }
         }
-        if p.alone {
-            tmux(&["rename-window", "-t", &window, &name]);
-        } else {
-            window = out.stdout.trim().into();
-        }
+        tmux(&["rename-window", "-t", &window, &name])
+    };
+    if !moved.ok {
+        return Err(format!("tmux could not move {target}: {}", moved.stderr));
+    }
+    if !p.alone {
+        window = moved.stdout.trim().into();
     }
     let run = json!({"session_id": p.session_id, "window": window, "pane": pane, "ticket": ticket,
                      "started_utc": now(), "state": "working", "adopted_from": p.place});
@@ -474,10 +471,12 @@ pub fn status(args: &[String]) -> Res<()> {
     for id in &closed {
         runs.shift_remove(id);
     }
-    let session = ctx.session();
-    let listed = tmux(&["list-windows", "-t", &format!("={session}"), "-F", "#{window_id} #{window_name}"]).stdout;
-    for (window, name) in listed.lines().filter_map(|l| l.split_once(' ')) {
-        if name != "board" && !runs.values().any(|r| text(r, "window") == window) {
+    let session = ctx.session(&runs);
+    let format = "#{window_id}\t#{@task_status}\t#{window_name}";
+    let listed = tmux(&["list-windows", "-t", &format!("={session}"), "-F", format]).stdout;
+    for line in listed.lines() {
+        let [window, painted, name] = line.splitn(3, '\t').collect::<Vec<_>>()[..] else { continue };
+        if !painted.is_empty() && !runs.values().any(|r| text(r, "window") == window) {
             println!("UNTRACKED window {session}:{name}, no todo item; close it by hand if it is finished");
         }
     }

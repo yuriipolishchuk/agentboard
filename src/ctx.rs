@@ -8,7 +8,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::state::{Obj, Res, load_items, load_runs, strings, text, unique};
-use crate::tmux::sh;
+use crate::tmux::{sh, tmux};
 
 static TICKET_LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(https?://\S+/)([A-Z][A-Z0-9]*)-\d+$").unwrap());
 pub static PR_URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"github\.com/([^/]+)/([^/]+)/pull/(\d+)").unwrap());
@@ -93,12 +93,16 @@ impl Ctx {
             split.iter().filter(|s| shared(&s.0) && once(&s.1)).map(|s| (s.2.clone(), s.1.clone())).collect();
     }
 
-    /// The tmux session of the workers: `abc-tasks` for `ABC-12` tickets.
-    pub fn session(&self) -> String {
-        env("BRIEFING_TMUX").unwrap_or_else(|| match &self.prefix {
-            Some(p) => format!("{}-tasks", p.to_lowercase()),
-            None => "tasks".into(),
-        })
+    /// The tmux session for workers: where the tracked ones are, else the current one, else `tasks`.
+    pub fn session(&self, runs: &Obj) -> String {
+        let name = |target: &str| {
+            let out = tmux(&["display-message", "-p", "-t", target, "#{session_name}"]);
+            Some(out.stdout.trim().to_string()).filter(|s| out.ok && !s.is_empty())
+        };
+        env("BRIEFING_TMUX")
+            .or_else(|| most_common(runs.values().filter_map(|r| name(text(r, "window")))))
+            .or_else(|| name(&env("TMUX_PANE")?))
+            .unwrap_or("tasks".into())
     }
 
     /// The slash command a worker runs: `/abc-task` for `ABC-12` tickets.

@@ -13,7 +13,7 @@ Needs `tmux`, `claude` and a logged-in `gh`. `direnv` is used when it is install
 
 | Command | What it does |
 |---|---|
-| `watch [seconds]` | live board, press `?` for the keys |
+| `watch [seconds]` | live board, press `?` for the keys; best in window 0 |
 | `board [--md]` | print the board once, `--md` as Markdown tables |
 | `start T1 ABC-12 --label "short name"` | open a worker window that runs `/abc-task ABC-12` |
 | `tickets` | the tickets of the open items |
@@ -37,7 +37,8 @@ Settings come from the todo list and git:
 | Setting | Taken from |
 |---|---|
 | ticket prefix and links | ticket links such as `https://tracker.example/ABC-12` |
-| tmux session and worker command | the prefix: `abc-tasks`, `/abc-task` |
+| worker command | the ticket prefix: `/abc-task` for `ABC-12` |
+| tmux session | the one the workers already run in, else the current one |
 | GitHub owner | the PR links |
 | your name in messages to workers | `git config user.name` |
 | worker directory | `--repo`, else the current git repo |
