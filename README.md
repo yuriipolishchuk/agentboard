@@ -2,6 +2,8 @@
 
 Runs Claude Code workers in tmux windows and shows a todo list as a live board. One item, one ticket, one worker.
 
+![The board with sample data](docs/board.png)
+
 ```
 cargo install --path .
 briefing-tasks watch
