@@ -4,6 +4,15 @@ Runs Claude Code workers in tmux windows and shows a todo list as a live board. 
 
 ![The board with sample data](docs/board.png)
 
+> [!WARNING]
+> This tool acts on your Claude Code sessions without asking, and there is no switch to turn that off.
+>
+> - `start` tells the worker it may push its branch and open the PR.
+> - `status` types approvals into idle workers (see [Commands](#commands)), moves matching sessions into the workers'
+>   tmux session, and closes the windows of finished workers.
+>
+> `watch` and `board` never type into a session. Read `src/worker.rs` before you run `status`.
+
 ```
 cargo install --path .
 agentboard watch
